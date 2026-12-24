@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="เข็มทิศดวงจันทร์" />
+  <meta name="theme-color" content="#050814" />
+  <title>เข็มทิศดวงจันทร์ | Moon Compass</title>
+  <style>
+    :root {
+      --bg-dark: #050814;
+      --bg-card: rgba(16, 24, 48, 0.72);
+      --border: rgba(148, 163, 184, 0.18);
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+      --accent: #38bdf8;
+      --moon-gold: #fde047;
+      --aligned: #22c55e;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 20%, #0f1b3d 0%, #050814 65%, #02040a 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Sukhumvit Set", "Noto Sans Thai", sans-serif;
+      overflow-x: hidden;
+    }
+
+    .app {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+      max-width: 480px;
+      margin: 0 auto;
+      gap: 12px;
+    }
+
+    /* Header */
+    .header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .title-group h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      white-space: nowrap;
+    }
+
+    .status-pill.ok {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    /* Guidance Banner */
+    .guidance {
+      width: 100%;
+      text-align: center;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: all 0.25s ease;
+    }
+
+    .guidance.aligned {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.65);
+      color: #86efac;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.25);
+    }
+
+    /* Compass Area */
+    .compass-wrap {
+      position: relative;
+      width: min(84vw, 330px);
+      height: min(84vw, 330px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    /* Top fixed heading marker */
+    .heading-pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-top: 16px solid var(--accent);
+      z-index: 10;
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.8));
+      transition: border-top-color 0.25s ease;
+    }
+
+    .compass-wrap.aligned .heading-pointer {
+      border-top-color: var(--aligned);
+      filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.95));
+    }
+
+    .compass-ring {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.92) 55%, rgba(30, 41, 59, 0.65) 100%);
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.65), 0 0 30px rgba(56, 189, 248, 0.08);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .compass-wrap.aligned .compass-ring {
+      border-color: var(--aligned);
+      box-shadow: inset 0 0 40px rgba(34, 197, 94, 0.12), 0 0 32px rgba(34, 197, 94, 0.45);
+    }
+
+    /* Rotating Dial */
+    .dial {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      will-change: transform;
+    }
+
+    .tick {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 1px;
+      height: 100%;
+      transform-origin: center center;
+    }
+
+    .tick::before {
+      content: "";
+      position: absolute;
+      top: 6px;
+      left: 0;
+      width: 1px;
+      height: 7px;
+      background: rgba(148, 163, 184, 0.35);
+      transform: translateX(-50%);
+    }
+
+    .tick.major::before {
+      width: 2px;
+      height: 13px;
+      background: rgba(248, 250, 252, 0.78);
+    }
+
+    .tick.north::before {
+      width: 3px;
+      height: 16px;
+      background: #ef4444;
+    }
+
+    .cardinal {
+      position: absolute;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      line-height: 1.05;
+    }
+
+    .cardinal small {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+
+    .cardinal.n { top: 14%; left: 50%; color: #f87171; }
+    .cardinal.e { top: 50%; left: 86%; color: var(--text-main); }
+    .cardinal.s { top: 86%; left: 50%; color: var(--text-main); }
+    .cardinal.w { top: 50%; left: 14%; color: var(--text-main); }
+
+    /* Moon marker on dial */
+    .moon-arm {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .moon-line {
+      position: absolute;
+      left: 50%;
+      bottom: 50%;
+      width: 2px;
+      height: 36%;
+      background: linear-gradient(to top, rgba(253, 224, 71, 0.08), rgba(253, 224, 71, 0.85));
+      transform: translateX(-50%);
+      transform-origin: bottom center;
+    }
+
+    .moon-badge {
+      position: absolute;
+      top: 5.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid var(--moon-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.55);
+    }
+
+    .moon-badge.below {
+      opacity: 0.55;
+      border-style: dashed;
+      box-shadow: none;
+    }
+
+    /* Center readout */
+    .center-hub {
+      position: absolute;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(9, 14, 28, 0.92);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      text-align: center;
+    }
+
+    .heading-deg {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--text-main);
+    }
+
+    .heading-label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* Stats Grid */
+    .stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
+
+    .card .label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-bottom: 3px;
+    }
+
+    .card .val {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .card .sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .card.wide {
+      grid-column: span 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .phase-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Buttons */
+    .controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #04101f;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+    }
+
+    .btn.secondary {
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      box-shadow: none;
+      font-weight: 600;
+      padding: 11px 14px;
+      font-size: 0.86rem;
+    }
+
+    .footer-note {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title-group">
+        <h1>🌙 เข็มทิศดวงจันทร์</h1>
+        <p id="locText">กำลังค้นหาตำแหน่ง GPS...</p>
+      </div>
+      <div id="sensorPill" class="status-pill">ยังไม่เปิดเข็มทิศ</div>
+    </div>
+
+    <div id="guidance" class="guidance">
+      กดปุ่มด้านล่างเพื่อเปิดใช้งานเข็มทิศบน iPhone
+    </div>
+
+    <div id="compassWrap" class="compass-wrap">
+      <div class="heading-pointer"></div>
+      <div class="compass-ring">
+        <div id="dial" class="dial">
+          <div class="cardinal n">N<small>เหนือ</small></div>
+          <div class="cardinal e">E<small>ออก</small></div>
+          <div class="cardinal s">S<small>ใต้</small></div>
+          <div class="cardinal w">W<small>ตก</small></div>
+
+          <div id="moonArm" class="moon-arm">
+            <div class="moon-line"></div>
+            <div id="moonBadge" class="moon-badge" title="ตำแหน่งดวงจันทร์">
+              <svg id="moonIconSmall" width="28" height="28" viewBox="0 0 100 100"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="center-hub">
+        <div id="headingDeg" class="heading-deg">--°</div>
+        <div id="headingDir" class="heading-label">ทิศที่หันอยู่</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card wide">
+        <div class="phase-info">
+          <svg id="moonIconLarge" width="46" height="46" viewBox="0 0 100 100"></svg>
+          <div>
+            <div class="label">ข้างขึ้นข้างแรม</div>
+            <div id="phaseName" class="val">--</div>
+            <div id="illumText" class="sub">ความสว่าง --%</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div class="label">สถานะ</div>
+          <div id="horizonStatus" class="val" style="font-size:0.95rem;">--</div>
+          <div id="distText" class="sub">-- กม.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">มุมทิศดวงจันทร์ (Azimuth)</div>
+        <div id="moonAz" class="val">--°</div>
+        <div id="moonAzDir" class="sub">--</div>
+      </div>
+
+      <div class="card">
+        <div class="label">มุมเงย (Altitude)</div>
+        <div id="moonAlt" class="val">--°</div>
+        <div id="moonAltHint" class="sub">จากเส้นขอบฟ้า</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="enableBtn" class="btn">เปิดใช้งานเข็มทิศ &amp; GPS</button>
+      <button id="gpsBtn" class="btn secondary">อัปเดตตำแหน่งปัจจุบันใหม่</button>
+    </div>
+
+    <div class="footer-note">
+      วาง iPhone ขนานกับพื้นในแนวนอนเพื่อความแม่นยำสูงสุด • เปิดบน HTTPS เท่านั้น
+    </div>
+  </div>
+
+  <script>
+    // Default fallback: Bangkok, Thailand
+    let userLat = 13.7563;
+    let userLon = 100.5018;
+    let currentHeading = null;
+    let moonData = { az: 0, alt: 0, dist: 384400, phase: 0, illum: 0 };
+
+    const dial = document.getElementById("dial");
+    const moonArm = document.getElementById("moonArm");
+    const moonBadge = document.getElementById("moonBadge");
+    const compassWrap = document.getElementById("compassWrap");
+    const guidance = document.getElementById("guidance");
+    const headingDeg = document.getElementById("headingDeg");
+    const headingDir = document.getElementById("headingDir");
+    const sensorPill = document.getElementById("sensorPill");
+    const locText = document.getElementById("locText");
+    const enableBtn = document.getElementById("enableBtn");
+    const gpsBtn = document.getElementById("gpsBtn");
+
+    // Draw compass ticks
+    for (let i = 0; i < 360; i += 5) {
+      const tick = document.createElement("div");
+      tick.className = "tick" + (i % 30 === 0 ? " major" : "") + (i === 0 ? " north" : "");
+      tick.style.transform = `rotate(${i}deg)`;
+      dial.appendChild(tick);
+    }
+
+    // Astronomical Moon Position Calculator (No external API required)
+    const rad = Math.PI / 180;
+    const deg = 180 / Math.PI;
+
+    function getMoonPosition(date, lat, lon) {
+      const d = (date.getTime() / 86400000) - 10957.5; // days since J2000
+
+      // Moon mean elements
+      const L = rad * (218.316 + 13.176396 * d);
+      const M = rad * (134.963 + 13.064993 * d);
+      const F = rad * (93.272 + 13.229350 * d);
+
+      const lonMoon = L + rad * 6.289 * Math.sin(M);
+      const latMoon = rad * 5.128 * Math.sin(F);
+      const dist = 385001 - 20905 * Math.cos(M); // km
+
+      // Obliquity of ecliptic
+      const e = rad * 23.4397;
+
+      // Ecliptic to equatorial
+      const ra = Math.atan2(
+        Math.sin(lonMoon) * Math.cos(e) - Math.tan(latMoon) * Math.sin(e),
+        Math.cos(lonMoon)
+      );
+      const dec = Math.asin(
+        Math.sin(latMoon) * Math.cos(e) + Math.cos(latMoon) * Math.sin(e) * Math.sin(lonMoon)
+      );
+
+      // Sidereal time & hour angle
+      const lw = -lon * rad;
+      const phi = lat * rad;
+      const H = rad * (280.16 + 360.9856235 * d) - lw - ra;
+
+      // Horizontal coordinates
+      const alt = Math.asin(
+        Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H)
+      );
+      let az = Math.atan2(
+        Math.sin(H),
+        Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)
+      );
+      az = (az * deg + 180 + 360) % 360;
+
+      // Sun longitude for phase
+      const Msun = rad * (357.5291 + 0.98560028 * d);
+      const Csun = rad * (1.9148 * Math.sin(Msun) + 0.02 * Math.sin(2 * Msun));
+      const lonSun = Msun + Csun + rad * (102.9372 + 180);
+
+      let phaseAngle = (lonMoon - lonSun) % (2 * Math.PI);
+      if (phaseAngle < 0) phaseAngle += 2 * Math.PI;
+
+      const phase = phaseAngle / (2 * Math.PI); // 0=new, 0.5=full
+      const illum = (1 - Math.cos(phaseAngle)) / 2;
+
+      return { az, alt: alt * deg, dist, phase, illum };
+    }
+
+    function getCardinalTH(angle) {
+      const dirs = [
+        "เหนือ (N)", "ตะวันออกเฉียงเหนือ (NE)", "ตะวันออก (E)", "ตะวันออกเฉียงใต้ (SE)",
+        "ใต้ (S)", "ตะวันตกเฉียงใต้ (SW)", "ตะวันตก (W)", "ตะวันตกเฉียงเหนือ (NW)"
+      ];
+      return dirs[Math.round(angle / 45) % 8];
+    }
+
+    function getPhaseName(phase) {
+      if (phase < 0.03 || phase > 0.97) return "เดือนดับ (New Moon)";
+      if (phase < 0.22) return "ข้างขึ้น (Waxing Crescent)";
+      if (phase < 0.28) return "ขึ้น 8 ค่ำ (First Quarter)";
+      if (phase < 0.47) return "ข้างขึ้นแก่ (Waxing Gibbous)";
+      if (phase < 0.53) return "วันเพ็ญ (Full Moon)";
+      if (phase < 0.72) return "ข้างแรมอ่อน (Waning Gibbous)";
+      if (phase < 0.78) return "แรม 8 ค่ำ (Last Quarter)";
+      return "ข้างแรมแก่ (Waning Crescent)";
+    }
+
+    function renderMoonSVG(svgEl, phase) {
+      // Draw illuminated moon disc using SVG mask/path
+      const isWaxing = phase <= 0.5;
+      const p = phase <= 0.5 ? phase * 2 : (phase - 0.5) * 2; // 0..1
+      const rx = Math.abs(1 - 2 * p) * 44;
+      const sweep = isWaxing ? (p < 0.5 ? 0 : 1) : (p < 0.5 ? 1 : 0);
+      const outerSweep = isWaxing ? 1 : 0;
+
+      const path = `
+        M 50 6
+        A 44 44 0 0 ${outerSweep} 50 94
+        A ${rx} 44 0 0 ${sweep} 50 6
+        Z
+      `;
+
+      svgEl.innerHTML = `
+        <circle cx="50" cy="50" r="44" fill="#1e293b" stroke="#475569" stroke-width="2" />
+        <path d="${path}" fill="#fde047" />
+      `;
+    }
+
+    function updateMoonUI() {
+      moonData = getMoonPosition(new Date(), userLat, userLon);
+      moonArm.style.transform = `rotate(${moonData.az}deg)`;
+      moonBadge.classList.toggle("below", moonData.alt < 0);
+
+      document.getElementById("moonAz").textContent = `${moonData.az.toFixed(1)}°`;
+      document.getElementById("moonAzDir").textContent = getCardinalTH(moonData.az);
+      document.getElementById("moonAlt").textContent = `${moonData.alt.toFixed(1)}°`;
+      document.getElementById("moonAltHint").textContent =
+        moonData.alt >= 0 ? "มองขึ้นบนท้องฟ้า" : "อยู่ใต้เส้นขอบฟ้า";
+
+      document.getElementById("horizonStatus").textContent =
+        moonData.alt >= 0 ? "เหนือขอบฟ้า" : "ใต้ขอบฟ้า";
+      document.getElementById("horizonStatus").style.color =
+        moonData.alt >= 0 ? "#86efac" : "#fca5a5";
+
+      document.getElementById("distText").textContent =
+        `${Math.round(moonData.dist).toLocaleString()} กม.`;
+      document.getElementById("phaseName").textContent = getPhaseName(moonData.phase);
+      document.getElementById("illumText").textContent =
+        `ความสว่าง ${(moonData.illum * 100).toFixed(0)}%`;
+
+      renderMoonSVG(document.getElementById("moonIconSmall"), moonData.phase);
+      renderMoonSVG(document.getElementById("moonIconLarge"), moonData.phase);
+
+      updateGuidance();
+    }
+
+    function updateGuidance() {
+      if (currentHeading === null) return;
+
+      dial.style.transform = `rotate(${-currentHeading}deg)`;
+      headingDeg.textContent = `${Math.round(currentHeading)}°`;
+      headingDir.textContent = getCardinalTH(currentHeading).split(" ")[0];
+
+      let diff = ((moonData.az - currentHeading + 540) % 360) - 180;
+      const absDiff = Math.abs(diff);
+
+      if (absDiff <= 6) {
+        compassWrap.classList.add("aligned");
+        guidance.classList.add("aligned");
+        guidance.textContent =
+          moonData.alt >= 0
+            ? `ตรงทิศดวงจันทร์แล้ว! เงยขึ้นประมาณ ${Math.round(moonData.alt)}°`
+            : `ตรงทิศดวงจันทร์แล้ว (แต่อยู่ใต้ขอบฟ้า ${Math.round(moonData.alt)}°)`;
+      } else {
+        compassWrap.classList.remove("aligned");
+        guidance.classList.remove("aligned");
+        if (diff > 0) {
+          guidance.textContent = `หันไปทางขวา ↻ อีก ${Math.round(absDiff)}°`;
+        } else {
+          guidance.textContent = `หันไปทางซ้าย ↺ อีก ${Math.round(absDiff)}°`;
+        }
+      }
+    }
+
+    function handleOrientation(event) {
+      let heading = null;
+      if (typeof event.webkitCompassHeading === "number") {
+        // iOS Safari true magnetic compass heading
+        heading = event.webkitCompassHeading;
+      } else if (event.alpha !== null) {
+        heading = (360 - event.alpha) % 360;
+      }
+
+      if (heading !== null && !Number.isNaN(heading)) {
+        currentHeading = heading;
+        sensorPill.textContent = "เข็มทิศทำงานอยู่";
+        sensorPill.classList.add("ok");
+        updateGuidance();
+      }
+    }
+
+    function requestGPS() {
+      if (!navigator.geolocation) {
+        locText.textContent = "อุปกรณ์ไม่รองรับ GPS (ใช้ค่าเริ่มต้น กรุงเทพฯ)";
+        return;
+      }
+      locText.textContent = "กำลังค้นหาตำแหน่ง GPS...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          userLat = pos.coords.latitude;
+          userLon = pos.coords.longitude;
+          locText.textContent = `พิกัด: ${userLat.toFixed(4)}, ${userLon.toFixed(4)}`;
+          updateMoonUI();
+        },
+        () => {
+          locText.textContent = `ใช้พิกัดเริ่มต้น: ${userLat.toFixed(2)}, ${userLon.toFixed(2)} (กดอนุญาต GPS)`;
+          updateMoonUI();
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function enableCompass() {
+      requestGPS();
+      try {
+        if (
+          typeof DeviceOrientationEvent !== "undefined" &&
+          typeof DeviceOrientationEvent.requestPermission === "function"
+        ) {
+          const response = await DeviceOrientationEvent.requestPermission();
+          if (response === "granted") {
+            window.addEventListener("deviceorientation", handleOrientation, true);
+            enableBtn.style.display = "none";
+          } else {
+            guidance.textContent = "คุณปฏิเสธสิทธิ์เข็มทิศ กรุณารีเฟรชหน้าเว็บแล้วกดอนุญาตใหม่";
+          }
+        } else {
+          window.addEventListener("deviceorientation", handleOrientation, true);
+          enableBtn.style.display = "none";
+        }
+      } catch (err) {
+        guidance.textContent = "ไม่สามารถเข้าถึงเข็มทิศได้ (ตรวจสอบว่าเปิดผ่าน HTTPS)";
+      }
+    }
+
+    enableBtn.addEventListener("click", enableCompass);
+    gpsBtn.addEventListener("click", requestGPS);
+
+    // Initial calculation & refresh every 15s
+    updateMoonUI();
+    requestGPS();
+    setInterval(updateMoonUI, 15000);
+  </script>
+</body>
+</html>
